@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>S7-1200 定时器 · 计数器 · 宽屏完整版</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Roboto, system-ui, -apple-system, sans-serif;
+            margin: 0;
+            padding: 0;
+        }
+        body {
+            background: linear-gradient(145deg, #d9e2ef 0%, #c0d3e9 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem;
+        }
+        .model-container {
+            max-width: 1800px;          /* 进一步放宽最大宽度 */
+            width: 100%;
+            background: rgba(255,255,255,0.65); /* 稍微提高透明度，底板更大更通透 */
+            backdrop-filter: blur(3px);
+            border-radius: 4rem;          /* 更大圆角 */
+            padding: 3rem;                /* 增加内边距，底板明显大于卡片区域 */
+            box-shadow: 0 40px 60px -12px rgba(0,20,40,0.6);
+            overflow-x: auto;              /* 极端窄屏依然可滚动，保证四列完整 */
+        }
+        h1 {
+            font-weight: 800;
+            font-size: 2.8rem;             /* 主标题放大 */
+            letter-spacing: -0.5px;
+            color: #0a1c2c;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 0.75rem;
+            padding-left: 0.5rem;
+            border-left: 12px solid #005a9e;
+            text-shadow: 3px 3px 0 rgba(255,255,255,0.5);
+        }
+        h1 small {
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: #ffffff;
+            margin-left: 1.5rem;
+            background: #003057;
+            padding: 0.4rem 1.8rem;
+            border-radius: 50px;
+            box-shadow: 0 5px 0 #001c30;
+        }
+        .subtitle {
+            color: #1e3a5f;
+            margin-bottom: 3rem;
+            font-size: 1.4rem;
+            padding-left: 1rem;
+            background: #ffd966cc;
+            border-radius: 60px;
+            display: inline-block;
+            padding: 0.8rem 2.8rem;
+            backdrop-filter: blur(4px);
+            font-weight: 700;
+            border: 3px solid #b5650e;
+            box-shadow: 0 8px 0 #8b3e00;
+        }
+        /* 固定四列布局，每列最小360px，保证内容不挤 */
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(360px, 1fr));
+            gap: 2.5rem;                  /* 增大卡片间距 */
+        }
+        .card {
+            background: #ffffff;
+            backdrop-filter: none;
+            border: 4px solid #1e4f7a;      /* 边框加粗 */
+            border-radius: 3rem;             /* 更大圆角 */
+            padding: 2.2rem 2rem;            /* 增加卡片内边距 */
+            box-shadow: 12px 16px 0 #0f2b42, 0 15px 30px -5px #00000060;
+            transition: all 0.15s ease;
+            display: flex;
+            flex-direction: column;
+        }
+        .card:hover {
+            transform: translate(-4px, -4px);
+            box-shadow: 16px 20px 0 #0f2b42, 0 20px 35px -3px #00000070;
+            border-color: #0070c0;
+        }
+        .card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 4px solid #1e4f7a;
+            padding-bottom: 1rem;
+            margin-bottom: 2rem;
+        }
+        .card-header h2 {
+            font-weight: 800;
+            font-size: 2.4rem;               /* 卡片标题放大 */
+            color: #00355c;
+            letter-spacing: -0.3px;
+            background: #c7e0ff;
+            padding: 0.3rem 1.6rem 0.3rem 1.2rem;
+            border-radius: 50px;
+            border: 3px solid #004b8f;
+            box-shadow: inset 0 2px 4px #ffffff, 0 4px 0 #002c52;
+        }
+        .led {
+            width: 36px;                      /* LED 再放大 */
+            height: 36px;
+            border-radius: 50%;
+            background-color: #5f6c7a;
+            box-shadow: inset -4px -4px 6px #00000040, 0 0 18px #5f6c7a;
+            transition: 0.1s;
+            border: 3px solid #ffffffb0;
+        }
+        .led.on {
+            background-color: #00c851;
+            box-shadow: inset -4px -4px 6px #006b1b, 0 0 32px #26e66e, 0 0 10px #ffffff;
+            border: 3px solid #ffffff;
+        }
+        .io-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1.5rem 2rem;
+            margin: 1.2rem 0 2rem 0;
+            align-items: flex-end;
+        }
+        .input-item {
+            display: flex;
+            flex-direction: column;
+            gap: 0.4rem;
+            min-width: 100px;
+            flex: 1 1 auto;                 /* 允许伸缩 */
+        }
+        .input-item label {
+            font-weight: 800;
+            font-size: 1rem;
+            color: #002b49;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            background: #ffb347;
+            padding: 0.3rem 1rem;
+            border-radius: 30px;
+            border: 2px solid #a05000;
+            align-self: flex-start;
+        }
+        .input-item input[type="number"] {
+            background: #ffffff;
+            border: 3px solid #00447c;
+            border-radius: 50px;
+            padding: 0.8rem 1.2rem;
+            font-weight: 700;
+            font-size: 1.4rem;                /* 数字输入框字体放大 */
+            color: #001f3f;
+            width: 100%;                       /* 宽度自适应，不再固定 */
+            min-width: 110px;
+            max-width: 160px;
+            outline: none;
+            transition: 0.1s;
+            box-shadow: 0 5px 0 #002a4e;
+        }
+        .input-item input[type="number"]:focus {
+            border-color: #f90;
+            box-shadow: 0 5px 0 #b45d00, 0 0 0 4px #ffb86b;
+        }
+        .input-item input[type="checkbox"] {
+            width: 40px;                       /* 复选框放大 */
+            height: 40px;
+            accent-color: #0078d7;
+            transform: scale(1);
+            border-radius: 10px;
+            border: 3px solid #00447c;
+            box-shadow: 0 5px 0 #002a4e;
+        }
+        .btn-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.8rem;
+            margin: 1.2rem 0 1.5rem;
+        }
+        .btn {
+            background: #eef4ff;
+            border: 4px solid #004b8f;
+            border-radius: 60px;
+            padding: 0.8rem 1.5rem;
+            font-weight: 800;
+            font-size: 1.1rem;
+            color: #002642;
+            cursor: pointer;
+            transition: 0.05s linear;
+            box-shadow: 0 6px 0 #002a5c;
+            flex: 1 0 auto;
+        }
+        .btn:active {
+            background: #c6dbff;
+            transform: translateY(5px);
+            box-shadow: 0 1px 0 #002a5c;
+        }
+        .btn.primary {
+            background: #0078d7;
+            border-color: #003d75;
+            color: white;
+            text-shadow: 0 2px 3px black;
+            box-shadow: 0 6px 0 #002856;
+        }
+        .value-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-top: 1rem;
+            background: #122b44;
+            padding: 1.8rem 2.2rem;           /* 更高更宽 */
+            border-radius: 70px;
+            font-weight: 800;
+            color: #ffffff;
+            border: 4px solid #ffc107;
+            box-shadow: 0 10px 0 #0e1f30, inset 0 2px 6px #b8d6ff;
+        }
+        .value-row span {
+            font-size: 1.5rem;
+            letter-spacing: 1.5px;
+            background: #2f5575;
+            padding: 0.4rem 1.6rem;
+            border-radius: 50px;
+            border: 2px solid #7ab3ff;
+            box-shadow: inset 0 2px 6px #00000060;
+        }
+        .value-row strong {
+            font-size: 3.5rem;                 /* 数值巨大，清晰 */
+            line-height: 1.2;
+            background: #fedb83;
+            padding: 0.4rem 1.6rem;
+            border-radius: 60px;
+            color: #001d34;
+            min-width: 150px;
+            text-align: center;
+            box-shadow: 0 6px 0 #b26500, inset 0 3px 12px #ffffff90;
+            border: 3px solid white;
+            font-feature-settings: "tnum";
+        }
+        .card > div:last-of-type, .card > div:last-child {
+            font-size: 1.4rem;
+            font-weight: 700;
+            background: #e0ebf9;
+            padding: 0.7rem 1.6rem;
+            border-radius: 50px;
+            margin-top: 1rem;
+            border: 3px solid #00355c;
+            color: #001c36;
+        }
+        .badge {
+            background: #0078d7;
+            color: white;
+            border-radius: 30px;
+            padding: 0.4rem 1.5rem;
+            font-size: 1rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            margin-left: 0.5rem;
+        }
+        .footer-note {
+            margin-top: 3.5rem;
+            text-align: center;
+            color: #1d2c3a;
+            font-weight: 800;
+            background: #ffe484;
+            backdrop-filter: blur(4px);
+            width: fit-content;
+            margin-left: auto;
+            margin-right: auto;
+            padding: 1.3rem 3rem;
+            border-radius: 70px;
+            border: 4px solid #b76300;
+            box-shadow: 0 9px 0 #7b4300;
+            font-size: 1.3rem;
+        }
+        hr {
+            border: 4px solid #003459;
+            margin: 2.5rem 0 1.5rem;
+            border-radius: 10px;
+        }
+        #ctud_led_qu, #ctud_led_qd {
+            margin-left: 0.2rem;
+        }
+        /* 小屏适配：数字稍微缩小，但保留四列滚动 */
+        @media (max-width: 1600px) {
+            .grid {
+                grid-template-columns: repeat(4, minmax(340px, 1fr));
+            }
+        }
+        @media (max-width: 1400px) {
+            .value-row strong {
+                font-size: 3rem;
+                min-width: 130px;
+            }
+            .card-header h2 {
+                font-size: 2rem;
+            }
+        }
+        @media (max-width: 1200px) {
+            .grid {
+                gap: 1.8rem;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="model-container">
+    <h1>
+        ⚙️ S7-1200 智能体学习模型
+        <small>TON · TOF · TP · TONR · CTU · CTD · CTUD</small>
+    </h1>
+    <div class="subtitle">
+        💡 点击/开关输入 · 实时观察输出状态与累计值 · 智能时钟更新 (Δ=100ms)
+    </div>
+
+    <!-- 固定四列布局，第一行四个定时器，第二行三个计数器，第四格留白 -->
+    <div class="grid" id="timerGrid">
+        <!-- 定时器卡片 (第一行) -->
+        <div class="card" id="card-ton">
+            <div class="card-header"><h2>TON ⏳</h2><span class="led" id="ton_led"></span></div>
+            <div class="io-group">
+                <div class="input-item"><label>IN</label><input type="checkbox" id="ton_in"></div>
+                <div class="input-item"><label>PT (s)</label><input type="number" id="ton_pt" value="5" step="0.1" min="0.1"></div>
+            </div>
+            <div class="value-row"><span>⏱️ ET</span> <strong id="ton_et">0.0</strong> s</div>
+            <div>Q = <span id="ton_q">false</span></div>
+        </div>
+
+        <div class="card" id="card-tof">
+            <div class="card-header"><h2>TOF 🔻</h2><span class="led" id="tof_led"></span></div>
+            <div class="io-group">
+                <div class="input-item"><label>IN</label><input type="checkbox" id="tof_in"></div>
+                <div class="input-item"><label>PT (s)</label><input type="number" id="tof_pt" value="5" step="0.1" min="0.1"></div>
+            </div>
+            <div class="value-row"><span>⏱️ ET</span> <strong id="tof_et">0.0</strong> s</div>
+            <div>Q = <span id="tof_q">false</span></div>
+        </div>
+
+        <div class="card" id="card-tp">
+            <div class="card-header"><h2>TP ⚡</h2><span class="led" id="tp_led"></span></div>
+            <div class="io-group">
+                <div class="input-item"><label>IN</label><input type="checkbox" id="tp_in"></div>
+                <div class="input-item"><label>PT (s)</label><input type="number" id="tp_pt" value="3" step="0.1" min="0.1"></div>
+            </div>
+            <div class="value-row"><span>⏱️ ET</span> <strong id="tp_et">0.0</strong> s</div>
+            <div>Q = <span id="tp_q">false</span></div>
+        </div>
+
+        <div class="card" id="card-tonr">
+            <div class="card-header"><h2>TONR 🧮</h2><span class="led" id="tonr_led"></span></div>
+            <div class="io-group">
+                <div class="input-item"><label>IN</label><input type="checkbox" id="tonr_in"></div>
+                <div class="input-item"><label>PT (s)</label><input type="number" id="tonr_pt" value="5" step="0.1" min="0.1"></div>
+            </div>
+            <div class="btn-group">
+                <button class="btn" id="tonr_reset">🔁 R 复位</button>
+            </div>
+            <div class="value-row"><span>⏱️ ET</span> <strong id="tonr_et">0.0</strong> s</div>
+            <div>Q = <span id="tonr_q">false</span></div>
+        </div>
+
+        <!-- 计数器卡片 (第二行) -->
+        <div class="card" id="card-ctu">
+            <div class="card-header"><h2>CTU 🔼</h2><span class="led" id="ctu_led"></span></div>
+            <div class="io-group">
+                <div class="input-item"><label>PV</label><input type="number" id="ctu_pv" value="5" min="1" max="999" step="1"></div>
+            </div>
+            <div class="btn-group">
+                <button class="btn primary" id="ctu_cu">➕ CU</button>
+                <button class="btn" id="ctu_reset">🗑️ R</button>
+            </div>
+            <div class="value-row"><span>📊 CV</span> <strong id="ctu_cv">0</strong></div>
+            <div>QU = <span id="ctu_qu">false</span></div>
+        </div>
+
+        <div class="card" id="card-ctd">
+            <div class="card-header"><h2>CTD 🔽</h2><span class="led" id="ctd_led"></span></div>
+            <div class="io-group">
+                <div class="input-item"><label>PV</label><input type="number" id="ctd_pv" value="5" min="1" max="999" step="1"></div>
+            </div>
+            <div class="btn-group">
+                <button class="btn primary" id="ctd_cd">➖ CD</button>
+                <button class="btn" id="ctd_ld">📋 LD</button>
+                <button class="btn" id="ctd_reset">🗑️ R</button>
+            </div>
+            <div class="value-row"><span>📊 CV</span> <strong id="ctd_cv">0</strong></div>
+            <div>QD = <span id="ctd_qd">false</span></div>
+        </div>
+
+        <div class="card" id="card-ctud">
+            <div class="card-header"><h2>CTUD 🔄</h2><span class="led" id="ctud_led_qu"></span> <span class="led" id="ctud_led_qd" style="margin-left:-10px;"></span></div>
+            <div class="io-group">
+                <div class="input-item"><label>PV</label><input type="number" id="ctud_pv" value="5" min="1" max="999" step="1"></div>
+            </div>
+            <div class="btn-group">
+                <button class="btn" id="ctud_cu">➕ CU</button>
+                <button class="btn" id="ctud_cd">➖ CD</button>
+                <button class="btn" id="ctud_ld">📋 LD</button>
+                <button class="btn" id="ctud_reset">🗑️ R</button>
+            </div>
+            <div class="value-row"><span>📊 CV</span> <strong id="ctud_cv">0</strong></div>
+            <div style="display:flex; justify-content:space-between;">
+                <span>QU = <span id="ctud_qu">false</span></span>
+                <span>QD = <span id="ctud_qd">false</span></span>
+            </div>
+        </div>
+        <!-- 第四格自动留白 -->
+    </div>
+    <hr>
+    <div class="footer-note">
+        🧠 智能体时钟每100ms更新 · 操作按钮/复选框立即响应 · 模拟S7-1200扫描行为
+    </div>
+</div>
+
+<script>
+    (function() {
+        const timers = {
+            ton: { in: false, pt: 5.0, et: 0.0, q: false, lastIn: false },
+            tof: { in: false, pt: 5.0, et: 0.0, q: false, lastIn: false, tofActive: false },
+            tp: { in: false, pt: 3.0, et: 0.0, q: false, lastIn: false, pulseActive: false },
+            tonr: { in: false, pt: 5.0, et: 0.0, q: false }
+        };
+        const counters = {
+            ctu: { cv: 0, pv: 5, qu: false },
+            ctd: { cv: 0, pv: 5, qd: false },
+            ctud: { cv: 0, pv: 5, qu: false, qd: false }
+        };
+
+        const tonIn = document.getElementById('ton_in');
+        const tonPt = document.getElementById('ton_pt');
+        const tonEt = document.getElementById('ton_et');
+        const tonQLed = document.getElementById('ton_led');
+        const tonQSpan = document.getElementById('ton_q');
+
+        const tofIn = document.getElementById('tof_in');
+        const tofPt = document.getElementById('tof_pt');
+        const tofEt = document.getElementById('tof_et');
+        const tofQLed = document.getElementById('tof_led');
+        const tofQSpan = document.getElementById('tof_q');
+
+        const tpIn = document.getElementById('tp_in');
+        const tpPt = document.getElementById('tp_pt');
+        const tpEt = document.getElementById('tp_et');
+        const tpQLed = document.getElementById('tp_led');
+        const tpQSpan = document.getElementById('tp_q');
+
+        const tonrIn = document.getElementById('tonr_in');
+        const tonrPt = document.getElementById('tonr_pt');
+        const tonrEt = document.getElementById('tonr_et');
+        const tonrQLed = document.getElementById('tonr_led');
+        const tonrQSpan = document.getElementById('tonr_q');
+        const tonrResetBtn = document.getElementById('tonr_reset');
+
+        const ctuPv = document.getElementById('ctu_pv');
+        const ctuCvSpan = document.getElementById('ctu_cv');
+        const ctuQuSpan = document.getElementById('ctu_qu');
+        const ctuLed = document.getElementById('ctu_led');
+        const ctuCuBtn = document.getElementById('ctu_cu');
+        const ctuResetBtn = document.getElementById('ctu_reset');
+
+        const ctdPv = document.getElementById('ctd_pv');
+        const ctdCvSpan = document.getElementById('ctd_cv');
+        const ctdQdSpan = document.getElementById('ctd_qd');
+        const ctdLed = document.getElementById('ctd_led');
+        const ctdCdBtn = document.getElementById('ctd_cd');
+        const ctdLdBtn = document.getElementById('ctd_ld');
+        const ctdResetBtn = document.getElementById('ctd_reset');
+
+        const ctudPv = document.getElementById('ctud_pv');
+        const ctudCvSpan = document.getElementById('ctud_cv');
+        const ctudQuSpan = document.getElementById('ctud_qu');
+        const ctudQdSpan = document.getElementById('ctud_qd');
+        const ctudLedQu = document.getElementById('ctud_led_qu');
+        const ctudLedQd = document.getElementById('ctud_led_qd');
+        const ctudCuBtn = document.getElementById('ctud_cu');
+        const ctudCdBtn = document.getElementById('ctud_cd');
+        const ctudLdBtn = document.getElementById('ctud_ld');
+        const ctudResetBtn = document.getElementById('ctud_reset');
+
+        function renderAll() {
+            timers.ton.pt = parseFloat(tonPt.value) || 0.1;
+            tonEt.textContent = timers.ton.et.toFixed(1);
+            const tonQ = timers.ton.q;
+            tonQLed.className = tonQ ? 'led on' : 'led';
+            tonQSpan.textContent = tonQ ? 'true' : 'false';
+
+            timers.tof.pt = parseFloat(tofPt.value) || 0.1;
+            tofEt.textContent = timers.tof.et.toFixed(1);
+            const tofQ = timers.tof.q;
+            tofQLed.className = tofQ ? 'led on' : 'led';
+            tofQSpan.textContent = tofQ ? 'true' : 'false';
+
+            timers.tp.pt = parseFloat(tpPt.value) || 0.1;
+            tpEt.textContent = timers.tp.et.toFixed(1);
+            const tpQ = timers.tp.q;
+            tpQLed.className = tpQ ? 'led on' : 'led';
+            tpQSpan.textContent = tpQ ? 'true' : 'false';
+
+            timers.tonr.pt = parseFloat(tonrPt.value) || 0.1;
+            tonrEt.textContent = timers.tonr.et.toFixed(1);
+            const tonrQ = timers.tonr.q;
+            tonrQLed.className = tonrQ ? 'led on' : 'led';
+            tonrQSpan.textContent = tonrQ ? 'true' : 'false';
+
+            counters.ctu.pv = parseInt(ctuPv.value, 10) || 1;
+            counters.ctu.qu = counters.ctu.cv >= counters.ctu.pv;
+            ctuCvSpan.textContent = counters.ctu.cv;
+            ctuQuSpan.textContent = counters.ctu.qu ? 'true' : 'false';
+            ctuLed.className = counters.ctu.qu ? 'led on' : 'led';
+
+            counters.ctd.pv = parseInt(ctdPv.value, 10) || 1;
+            counters.ctd.qd = counters.ctd.cv <= 0;
+            ctdCvSpan.textContent = counters.ctd.cv;
+            ctdQdSpan.textContent = counters.ctd.qd ? 'true' : 'false';
+            ctdLed.className = counters.ctd.qd ? 'led on' : 'led';
+
+            counters.ctud.pv = parseInt(ctudPv.value, 10) || 1;
+            counters.ctud.qu = counters.ctud.cv >= counters.ctud.pv;
+            counters.ctud.qd = counters.ctud.cv <= 0;
+            ctudCvSpan.textContent = counters.ctud.cv;
+            ctudQuSpan.textContent = counters.ctud.qu ? 'true' : 'false';
+            ctudQdSpan.textContent = counters.ctud.qd ? 'true' : 'false';
+            ctudLedQu.className = counters.ctud.qu ? 'led on' : 'led';
+            ctudLedQd.className = counters.ctud.qd ? 'led on' : 'led';
+        }
+
+        function clockUpdate() {
+            if (timers.ton.in) {
+                if (timers.ton.et < timers.ton.pt) timers.ton.et = Math.min(timers.ton.et + 0.1, timers.ton.pt);
+                timers.ton.q = timers.ton.et >= timers.ton.pt;
+            } else {
+                timers.ton.et = 0;
+                timers.ton.q = false;
+            }
+
+            if (timers.tof.in) {
+                timers.tof.et = 0;
+                timers.tof.q = true;
+                timers.tof.tofActive = false;
+            } else {
+                if (timers.tof.tofActive) {
+                    timers.tof.et = Math.min(timers.tof.et + 0.1, timers.tof.pt);
+                    if (timers.tof.et >= timers.tof.pt) {
+                        timers.tof.q = false;
+                        timers.tof.tofActive = false;
+                    } else timers.tof.q = true;
+                } else timers.tof.q = false;
+            }
+
+            if (timers.tp.pulseActive) {
+                timers.tp.et = Math.min(timers.tp.et + 0.1, timers.tp.pt);
+                timers.tp.q = true;
+                if (timers.tp.et >= timers.tp.pt) {
+                    timers.tp.pulseActive = false;
+                    timers.tp.q = false;
+                }
+            }
+
+            if (timers.tonr.in) {
+                if (timers.tonr.et < timers.tonr.pt) timers.tonr.et = Math.min(timers.tonr.et + 0.1, timers.tonr.pt);
+                timers.tonr.q = timers.tonr.et >= timers.tonr.pt;
+            } else timers.tonr.q = timers.tonr.et >= timers.tonr.pt;
+
+            renderAll();
+        }
+
+        setInterval(clockUpdate, 100);
+
+        tonIn.addEventListener('change', (e) => {
+            timers.ton.in = e.target.checked;
+            timers.ton.lastIn = timers.ton.in;
+            if (!timers.ton.in) { timers.ton.et = 0; timers.ton.q = false; }
+            renderAll();
+        });
+
+        tofIn.addEventListener('change', (e) => {
+            const newVal = e.target.checked;
+            const oldVal = timers.tof.lastIn;
+            timers.tof.in = newVal;
+            if (!newVal && oldVal) { timers.tof.tofActive = true; timers.tof.et = 0; timers.tof.q = true; }
+            else if (newVal && !oldVal) { timers.tof.tofActive = false; timers.tof.et = 0; timers.tof.q = true; }
+            timers.tof.lastIn = newVal;
+            renderAll();
+        });
+
+        tpIn.addEventListener('change', (e) => {
+            const newVal = e.target.checked;
+            const oldVal = timers.tp.lastIn;
+            timers.tp.in = newVal;
+            if (newVal && !oldVal && !timers.tp.pulseActive) {
+                timers.tp.pulseActive = true;
+                timers.tp.et = 0;
+                timers.tp.q = true;
+            }
+            timers.tp.lastIn = newVal;
+            renderAll();
+        });
+
+        tonrIn.addEventListener('change', (e) => {
+            timers.tonr.in = e.target.checked;
+            timers.tonr.q = timers.tonr.et >= timers.tonr.pt;
+            renderAll();
+        });
+        tonrResetBtn.addEventListener('click', () => {
+            timers.tonr.et = 0;
+            timers.tonr.q = false;
+            renderAll();
+        });
+
+        ctuCuBtn.addEventListener('click', () => { if (counters.ctu.cv < 999) counters.ctu.cv++; renderAll(); });
+        ctuResetBtn.addEventListener('click', () => { counters.ctu.cv = 0; renderAll(); });
+        ctuPv.addEventListener('input', renderAll);
+
+        ctdCdBtn.addEventListener('click', () => { if (counters.ctd.cv > 0) counters.ctd.cv--; renderAll(); });
+        ctdLdBtn.addEventListener('click', () => { counters.ctd.cv = counters.ctd.pv; renderAll(); });
+        ctdResetBtn.addEventListener('click', () => { counters.ctd.cv = 0; renderAll(); });
+        ctdPv.addEventListener('input', renderAll);
+
+        ctudCuBtn.addEventListener('click', () => { if (counters.ctud.cv < 999) counters.ctud.cv++; renderAll(); });
+        ctudCdBtn.addEventListener('click', () => { if (counters.ctud.cv > 0) counters.ctud.cv--; renderAll(); });
+        ctudLdBtn.addEventListener('click', () => { counters.ctud.cv = counters.ctud.pv; renderAll(); });
+        ctudResetBtn.addEventListener('click', () => { counters.ctud.cv = 0; renderAll(); });
+        ctudPv.addEventListener('input', renderAll);
+
+        [tonPt, tofPt, tpPt, tonrPt].forEach(input => input.addEventListener('input', renderAll));
+
+        timers.ton.lastIn = false;
+        timers.tof.lastIn = false;
+        timers.tp.lastIn = false;
+
+        renderAll();
+        tonIn.checked = timers.ton.in;
+        tofIn.checked = timers.tof.in;
+        tpIn.checked = timers.tp.in;
+        tonrIn.checked = timers.tonr.in;
+    })();
+</script>
+</body>
+</html>
